@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h1 style="margin:0">Profissionais</h1>
+        <button
+            class="btn btn-primary"
+            hx-get="{% url 'professionals:create_modal' %}"
+            hx-target="#modal-content"
+            hx-trigger="click"
+            onclick="openModal()"
+        >
+            + Novo Profissional
+        </button>
+    </div>
+    <div class="card-body">
+        {% if professionals %}
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>Função</th>
+                            <th>Procedimentos</th>
+                            <th>Horários</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for prof in professionals %}
+                            <tr>
+                                <td data-label="Nome">{{ prof.name }}</td>
+                                <td data-label="Função" class="text-sm">{{ prof.role|default:"—" }}</td>
+                                <td data-label="Procedimentos" class="text-sm">{{ prof.proc_count }}</td>
+                                <td data-label="Horários">
+                                    <button
+                                        class="btn btn-secondary btn-sm"
+                                        hx-get="{% url 'professionals:working_hours_list' prof.id %}"
+                                        hx-target="#modal-content"
+                                        hx-trigger="click"
+                                        onclick="openModal()"
+                                    >
+                                        Horários
+                                    </button>
+                                </td>
+                                <td data-label="Ações">
+                                    <button
+                                        class="btn btn-secondary btn-sm"
+                                        hx-get="{% url 'professionals:edit_modal' prof.id %}"
+                                        hx-target="#modal-content"
+                                        hx-trigger="click"
+                                        onclick="openModal()"
+                                    >
+                                        Editar
+                                    </button>
+                                    <button
+                                        class="btn btn-danger btn-sm"
+                                        hx-get="{% url 'professionals:delete_modal' prof.id %}"
+                                        hx-target="#modal-content"
+                                        hx-trigger="click"
+                                        onclick="openModal()"
+                                    >
+                                        Excluir
+                                    </button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <p>Nenhum profissional cadastrado.</p>
+                <p class="text-sm text-muted" style="margin-top:0.5rem">
+                    Clique em "Novo Profissional" para cadastrar o primeiro.
+                </p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

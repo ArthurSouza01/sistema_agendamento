@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h1 style="margin:0">Detalhes do Agendamento</h1>
+        <a href="{% url 'appointments:list' %}" class="btn btn-secondary btn-sm">Voltar</a>
+    </div>
+    <div class="card-body">
+        <div class="detail-grid">
+            <div>
+                <h2>Cliente</h2>
+                <p><strong>Nome:</strong> {{ appointment.customer.name }}</p>
+                <p><strong>Telefone:</strong> {{ appointment.customer.phone }}</p>
+                <p><strong>Email:</strong> {{ appointment.customer.email }}</p>
+                <p><strong>CPF:</strong> {{ appointment.customer.tax_id }}</p>
+                <p>
+                    <a href="{% url 'customers:history' appointment.customer.id %}" class="link">
+                        Ver histórico completo →
+                    </a>
+                </p>
+            </div>
+            <div>
+                <h2>Profissional</h2>
+                <p><strong>Nome:</strong> {{ appointment.professional.name }}</p>
+                {% if appointment.professional.role %}
+                    <p><strong>Função:</strong> {{ appointment.professional.role }}</p>
+                {% endif %}
+            </div>
+            <div>
+                <h2>Procedimento</h2>
+                <p><strong>Nome:</strong> {{ appointment.procedure.name }}</p>
+                {% if appointment.procedure.description %}
+                    <p><strong>Descrição:</strong> {{ appointment.procedure.description }}</p>
+                {% endif %}
+                <p><strong>Preço:</strong> R$ {{ appointment.procedure.price|floatformat:2 }}</p>
+                <p><strong>Duração:</strong> {{ appointment.procedure.duration }} min</p>
+            </div>
+            <div>
+                <h2>Sala</h2>
+                <p><strong>Nome:</strong> {{ appointment.room.name }}</p>
+            </div>
+            <div>
+                <h2>Horários</h2>
+                <p><strong>Início:</strong> {{ appointment.start_time|date:"d/m/Y H:i" }}</p>
+                <p><strong>Término:</strong> {{ appointment.end_time|date:"d/m/Y H:i" }}</p>
+                <p><strong>Criado em:</strong> {{ appointment.created_at|date:"d/m/Y H:i" }}</p>
+            </div>
+            <div>
+                <h2>Status</h2>
+                <p>
+                    <span class="badge badge-{{ appointment.status }}">
+                        {{ appointment.get_status_display }}
+                    </span>
+                </p>
+                {% if appointment.status == "scheduled" %}
+                    <div class="flex gap-2 mt-4">
+                        <button
+                            class="btn btn-danger"
+                            hx-get="{% url 'appointments:cancel_modal' appointment.id %}"
+                            hx-target="#modal-content"
+                            hx-trigger="click"
+                            onclick="openModal()"
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            class="btn btn-primary"
+                            hx-get="{% url 'appointments:complete_modal' appointment.id %}"
+                            hx-target="#modal-content"
+                            hx-trigger="click"
+                            onclick="openModal()"
+                        >
+                            Finalizar
+                        </button>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if history %}
+            <hr style="margin:2rem 0; border:none; border-top:1px solid var(--border)">
+            <h2>Histórico deste agendamento</h2>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Ação</th>
+                            <th>Observações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in history %}
+                            <tr>
+                                <td data-label="Data" class="text-sm">{{ entry.created_at|date:"d/m/Y H:i" }}</td>
+                                <td data-label="Ação">
+                                    <span class="badge badge-{{ entry.action }}">
+                                        {{ entry.get_action_display }}
+                                    </span>
+                                </td>
+                                <td data-label="Observações" class="text-sm" style="max-width:400px; white-space:pre-wrap">
+                                    {% if entry.notes %}
+                                        {{ entry.notes }}
+                                    {% else %}
+                                        <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

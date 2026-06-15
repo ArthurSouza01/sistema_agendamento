@@ -1,0 +1,120 @@
+<div class="modal-header">
+    <h2>Novo Agendamento</h2>
+    <button type="button" class="modal-close" onclick="closeModal()">&times;</button>
+</div>
+<div class="modal-body">
+    <form
+        method="post"
+        hx-post="{% url 'appointments:create' %}"
+        hx-target="#modal-content"
+        hx-swap="innerHTML"
+    >
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label class="form-label" for="id_customer">Cliente</label>
+            {{ form.customer }}
+            {% if form.customer.errors %}
+                <div class="form-error">{{ form.customer.errors.0 }}</div>
+            {% endif %}
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="id_professional">Profissional</label>
+            {{ form.professional }}
+            <div class="validation-error" id="prof-availability" style="display:none"></div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="id_procedure">Procedimento</label>
+            {{ form.procedure }}
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="id_room">Sala</label>
+            <div id="room-wrapper-modal">
+                <select name="room" id="id_room" class="form-select">
+                    <option value="">Selecione um procedimento primeiro</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="modal-date">Data</label>
+            <input type="date" id="modal-date" class="form-input">
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Horário Disponível</label>
+            <div id="modal-slot-container">
+                <p class="text-sm text-muted">
+                    Selecione profissional, procedimento e data para ver horários.
+                </p>
+            </div>
+            <input type="hidden" name="start_time" id="modal-start-time">
+            <input type="hidden" name="end_time" id="modal-end-time">
+            <div id="modal-end-display" class="text-sm text-muted mt-1"></div>
+        </div>
+
+        <div class="flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary" id="modal-submit-btn">Criar Agendamento</button>
+            <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    function loadModalSlots() {
+        const professional = document.getElementById('id_professional').value;
+        const procedure = document.getElementById('id_procedure').value;
+        const date = document.getElementById('modal-date').value;
+
+        if (!professional || !date) return;
+
+        const container = document.getElementById('modal-slot-container');
+        container.innerHTML = '<span class="spinner"></span>';
+
+        let url = '{% url "appointments:htmx_available_slots" %}?professional=' + professional + '&date=' + date;
+        if (procedure) url += '&procedure=' + procedure;
+
+        fetch(url)
+            .then(r => r.text())
+            .then(html => { container.innerHTML = html; });
+    }
+
+    document.getElementById('id_professional').addEventListener('change', loadModalSlots);
+    document.getElementById('id_procedure').addEventListener('change', loadModalSlots);
+    document.getElementById('modal-date').addEventListener('change', loadModalSlots);
+
+    document.addEventListener('click', function(e) {
+        const slotBtn = e.target.closest('.slot-btn');
+        if (!slotBtn) return;
+        if (!document.getElementById('modal-slot-container').contains(slotBtn)) return;
+
+        const startInput = document.getElementById('modal-start-time');
+        const endInput = document.getElementById('modal-end-time');
+        const endDisplay = document.getElementById('modal-end-display');
+
+        startInput.value = slotBtn.dataset.datetime;
+        const endTime = slotBtn.dataset.end;
+        endInput.value = endTime;
+        endDisplay.textContent = 'Término: ' + new Date(endTime).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+
+        slotBtn.closest('.slot-grid')?.querySelectorAll('.slot-btn').forEach(b => { b.classList.remove('btn-primary'); b.classList.add('btn-secondary'); });
+        slotBtn.classList.remove('btn-secondary');
+        slotBtn.classList.add('btn-primary');
+    });
+
+    document.getElementById('id_procedure').addEventListener('change', function() {
+        const procedureId = this.value;
+        const wrapper = document.getElementById('room-wrapper-modal');
+        if (!procedureId) {
+            wrapper.innerHTML = '<select name="room" id="id_room" class="form-select"><option value="">Selecione um procedimento primeiro</option></select>';
+            return;
+        }
+        wrapper.innerHTML = '<span class="spinner"></span>';
+        fetch('{% url "appointments:htmx_rooms_by_procedure" %}?procedure=' + procedureId)
+            .then(r => r.text())
+            .then(html => { wrapper.innerHTML = html; });
+    });
+</script>

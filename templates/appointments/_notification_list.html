@@ -1,0 +1,27 @@
+<div class="notification-panel">
+    <div class="notification-panel-header">
+        <h3>Notificações</h3>
+        <span class="notification-count">{{ unread_count }} não lida{{ unread_count|pluralize }}</span>
+    </div>
+    <div class="notification-list">
+        {% for n in notifications %}
+        <div class="notification-item" data-id="{{ n.id }}">
+            <div class="notification-message">
+                {% if n.link %}
+                <a href="{{ n.link }}" class="notification-link">{{ n.message }}</a>
+                {% else %}
+                {{ n.message }}
+                {% endif %}
+            </div>
+            <div class="notification-meta">
+                <span class="notification-time">{{ n.created_at|date:"d/m/Y H:i" }}</span>
+                <button class="notification-mark-read" data-id="{{ n.id }}" hx-post="{% url 'appointments:notification_mark_read' n.id %}" hx-swap="none" hx-trigger="click" hx-on::after-request="window.updateNotificationBadge(); this.closest('.notification-item').classList.add('read')">
+                    Marcar como lida
+                </button>
+            </div>
+        </div>
+        {% empty %}
+        <div class="notification-empty">Nenhuma notificação.</div>
+        {% endfor %}
+    </div>
+</div>

@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+
+# venv
+venv/
+
+# DB
+db.sqlite3
+
+# Environment variables
+.env
+.env.local
+.env.*
+
+# Google service account credentials
+service-account*.json
+
+# Static files
+staticfiles/
+static_collected/
+
+# Media
+media/
+
+# IDE / OS
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Testing / coverage
+.coverage
+htmlcov/
+
+# Packaging
+*.egg-info/
+dist/
+build/
+
+# Celery
+celerybeat-schedule

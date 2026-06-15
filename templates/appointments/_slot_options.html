@@ -1,0 +1,18 @@
+{% if slots %}
+    <div class="slot-grid">
+        {% for start, end in slots %}
+            <button
+                type="button"
+                class="btn btn-secondary btn-sm slot-btn"
+                data-datetime="{{ start.isoformat }}"
+                data-end="{{ end.isoformat }}"
+            >
+                {{ start|date:"H:i" }} — {{ end|date:"H:i" }}
+            </button>
+        {% endfor %}
+    </div>
+{% else %}
+    <p class="text-sm text-muted" style="margin:0.25rem 0">
+        Nenhum horário disponível para este profissional nesta data.
+    </p>
+{% endif %}

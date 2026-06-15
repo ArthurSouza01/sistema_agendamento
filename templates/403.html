@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acesso negado — SGCE Minha Clínica</title>
+    {% load static %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: var(--bg);
+            padding: 1.5rem;
+        }
+        .error-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+            width: 100%;
+            max-width: 440px;
+            padding: 2.5rem 2rem;
+            text-align: center;
+        }
+        .error-code {
+            font-size: 3rem;
+            font-weight: 700;
+            color: var(--danger);
+            line-height: 1;
+            margin-bottom: 0.5rem;
+        }
+        .error-card h1 {
+            font-size: 1.25rem;
+            margin-bottom: 0.75rem;
+        }
+        .error-card p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+            margin-bottom: 1.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="error-card">
+        <div class="error-code">403</div>
+        <h1>Acesso negado</h1>
+        <p>Você não tem permissão para acessar esta página. Entre em contato com o administrador do sistema.</p>
+        <p id="countdown" style="font-size:0.8125rem;color:var(--text-muted);margin-bottom:1.5rem;">Redirecionando em 5 segundos...</p>
+        <a href="{% url 'dashboard' %}" class="btn btn-primary">Voltar ao Dashboard</a>
+    </div>
+    <script>
+        var seconds = 5;
+        var el = document.getElementById('countdown');
+        var interval = setInterval(function() {
+            seconds--;
+            if (seconds <= 0) {
+                clearInterval(interval);
+                window.location.href = '/';
+            } else {
+                el.textContent = 'Redirecionando em ' + seconds + ' segundos...';
+            }
+        }, 1000);
+    </script>
+</body>
+</html>

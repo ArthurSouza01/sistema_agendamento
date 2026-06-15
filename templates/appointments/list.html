@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h1 style="margin:0">Agendamentos</h1>
+        <div class="flex gap-2">
+            <a href="{% url 'appointments:create' %}" class="btn btn-primary">
+                + Novo Agendamento
+            </a>
+            <button
+                class="btn btn-secondary"
+                hx-get="{% url 'appointments:create_modal' %}"
+                hx-target="#modal-content"
+                hx-trigger="click"
+                onclick="openModal()"
+            >
+                Rápido
+            </button>
+        </div>
+    </div>
+    <div class="card-body">
+        <form method="get" class="flex gap-2 items-center mb-4" id="filter-form">
+            <input
+                type="date"
+                name="date"
+                value="{{ filter_date }}"
+                class="form-input"
+                style="width:auto"
+                onchange="this.form.submit()"
+            >
+            <input
+                type="search"
+                name="q"
+                value="{{ filter_q }}"
+                placeholder="Buscar cliente, profissional ou procedimento..."
+                class="form-input"
+                style="flex:1"
+            >
+            <button type="submit" class="btn btn-primary btn-sm">Buscar</button>
+            <a href="{% url 'appointments:list' %}" class="btn btn-secondary btn-sm">Limpar</a>
+            <a href="{% url 'appointments:list' %}?date={{ filter_date }}&q={{ filter_q }}&status={% if filter_status == 'all' %}scheduled{% else %}all{% endif %}"
+               class="btn btn-sm {% if filter_status == 'all' %}btn-primary{% else %}btn-secondary{% endif %}">
+                {% if filter_status == "all" %}
+                    Ver Agendados
+                {% else %}
+                    Ver Histórico
+                {% endif %}
+            </a>
+        </form>
+
+        {% if appointments %}
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Cliente</th>
+                            <th>Profissional</th>
+                            <th>Procedimento</th>
+                            <th>Sala</th>
+                            <th>Início</th>
+                            <th>Status</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for appointment in appointments %}
+                            <tr>
+                                <td data-label="Cliente">
+                                    <a href="{% url 'customers:history' appointment.customer.id %}" class="link">
+                                        {{ appointment.customer }}
+                                    </a>
+                                </td>
+                                <td data-label="Profissional">{{ appointment.professional }}</td>
+                                <td data-label="Procedimento">{{ appointment.procedure }}</td>
+                                <td data-label="Sala">{{ appointment.room }}</td>
+                                <td data-label="Início" class="text-sm">{{ appointment.start_time|date:"d/m/Y H:i" }}</td>
+                                <td data-label="Status">
+                                    <span class="badge badge-{{ appointment.status }}">
+                                        {{ appointment.get_status_display }}
+                                    </span>
+                                </td>
+                                <td data-label="Ações">
+                                    <a href="{% url 'appointments:detail' appointment.id %}" class="btn btn-secondary btn-sm">Detalhes</a>
+                                    {% if appointment.status == "scheduled" %}
+                                        <button
+                                            class="btn btn-danger btn-sm"
+                                            hx-get="{% url 'appointments:cancel_modal' appointment.id %}"
+                                            hx-target="#modal-content"
+                                            hx-trigger="click"
+                                            onclick="openModal()"
+                                        >
+                                            Cancelar
+                                        </button>
+                                        <button
+                                            class="btn btn-primary btn-sm"
+                                            hx-get="{% url 'appointments:complete_modal' appointment.id %}"
+                                            hx-target="#modal-content"
+                                            hx-trigger="click"
+                                            onclick="openModal()"
+                                        >
+                                            Finalizar
+                                        </button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <p>Nenhum agendamento encontrado.</p>
+                <p class="text-sm text-muted" style="margin-top:0.5rem">
+                    Clique em "Novo Agendamento" para criar o primeiro.
+                </p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

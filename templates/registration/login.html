@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login — SGCE Minha Clínica</title>
+    {% load static %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: var(--bg);
+            padding: 1.5rem;
+        }
+        .login-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+            width: 100%;
+            max-width: 400px;
+            padding: 2rem;
+        }
+        .login-logo {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+        .login-logo h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.25rem;
+        }
+        .login-logo p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+        .login-card .form-input {
+            padding: 0.625rem 0.75rem;
+        }
+        .login-card .btn {
+            width: 100%;
+            justify-content: center;
+            padding: 0.625rem 1rem;
+            font-size: 0.9375rem;
+        }
+        .login-error {
+            background: var(--danger-bg);
+            color: var(--danger);
+            border: 1px solid var(--danger-border);
+            border-radius: var(--radius);
+            padding: 0.75rem 1rem;
+            font-size: 0.875rem;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <div class="login-logo">
+            <h1>Minha Clínica</h1>
+            <p>SGCE — Sistema de Gerenciamento</p>
+        </div>
+
+        {% if form.errors %}
+            <div class="login-error">
+                Usuário ou senha inválidos. Tente novamente.
+            </div>
+        {% endif %}
+
+        <form method="post" action="{% url 'login' %}">
+            {% csrf_token %}
+            <div class="form-group">
+                <label class="form-label" for="id_username">Usuário</label>
+                <input type="text" name="username" id="id_username" class="form-input" placeholder="Seu usuário" required autofocus>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="id_password">Senha</label>
+                <input type="password" name="password" id="id_password" class="form-input" placeholder="Sua senha" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Entrar</button>
+            <input type="hidden" name="next" value="{{ next }}">
+        </form>
+    </div>
+</body>
+</html>

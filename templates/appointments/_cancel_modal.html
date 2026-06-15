@@ -1,0 +1,22 @@
+<div class="modal-header">
+    <h2>Cancelar Agendamento</h2>
+    <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal()">✕</button>
+</div>
+<div class="modal-body">
+    <p class="text-sm text-muted mb-2">
+        <strong>{{ appointment.customer }}</strong> — {{ appointment.procedure }}
+        <br>
+        {{ appointment.start_time|date:"d/m/Y H:i" }} — {{ appointment.end_time|date:"H:i" }}
+    </p>
+    <form method="post" action="{% url 'appointments:cancel' appointment.id %}">
+        {% csrf_token %}
+        <div class="form-group">
+            <label class="form-label">Observações (opcional)</label>
+            <textarea name="notes" class="form-input" rows="4" placeholder="Motivo do cancelamento..."></textarea>
+        </div>
+        <div class="flex gap-2 mt-4" style="justify-content:flex-end">
+            <button type="button" class="btn btn-secondary" onclick="closeModal()">Voltar</button>
+            <button type="submit" class="btn btn-danger">Confirmar Cancelamento</button>
+        </div>
+    </form>
+</div>

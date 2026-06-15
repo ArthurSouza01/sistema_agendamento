@@ -1,0 +1,57 @@
+<div class="modal-header">
+    <h2>{{ customer.name }}</h2>
+    <button class="modal-close" onclick="closeModal()">&times;</button>
+</div>
+<div class="modal-body">
+    <div class="detail-grid" style="margin-bottom:1.5rem">
+        <div>
+            <p class="text-sm text-muted" style="margin-bottom:0.25rem">E-mail</p>
+            <p>{{ customer.email }}</p>
+        </div>
+        <div>
+            <p class="text-sm text-muted" style="margin-bottom:0.25rem">Telefone</p>
+            <p>{{ customer.phone }}</p>
+        </div>
+        <div>
+            <p class="text-sm text-muted" style="margin-bottom:0.25rem">CPF</p>
+            <p>{{ customer.tax_id }}</p>
+        </div>
+    </div>
+
+    <h2 style="font-size:1rem;margin-bottom:0.75rem">Observações</h2>
+    {% if customer.clinical_notes %}
+        <p class="text-sm" style="white-space:pre-wrap;margin-bottom:1.5rem">{{ customer.clinical_notes }}</p>
+    {% else %}
+        <p class="text-sm text-muted" style="margin-bottom:1.5rem">Nenhuma observação registrada.</p>
+    {% endif %}
+
+    <div class="flex items-center justify-between" style="margin-bottom:0.75rem">
+        <h2 style="font-size:1rem;margin:0">Últimos agendamentos</h2>
+        <a href="{% url 'customers:history' customer.id %}" class="link text-sm">Ver histórico completo &rarr;</a>
+    </div>
+
+    {% if history %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Data</th>
+                    <th>Procedimento</th>
+                    <th>Profissional</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in history %}
+                    <tr>
+                        <td data-label="Data" class="text-sm">{{ entry.created_at|date:"d/m/Y H:i" }}</td>
+                        <td data-label="Procedimento" class="text-sm"><a href="{% url 'customers:history_detail' customer.id entry.id %}" class="link">{{ entry.appointment.procedure }}</a></td>
+                        <td data-label="Profissional" class="text-sm">{{ entry.appointment.professional }}</td>
+                        <td data-label="Status"><span class="badge badge-{{ entry.action }}">{{ entry.get_action_display }}</span></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="text-sm text-muted">Nenhum agendamento encontrado.</p>
+    {% endif %}
+</div>

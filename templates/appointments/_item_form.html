@@ -1,0 +1,48 @@
+<div class="appointment-item card mt-2" data-index="{{ index }}" style="padding:1rem">
+    <div class="flex items-center gap-2 mb-4">
+        <strong style="font-size:1.1rem">#<span class="item-number">{{ index|add:1 }}</span></strong>
+        <div class="flex gap-1" style="margin-left:auto">
+            <button type="button" class="btn btn-secondary btn-sm item-move-up" title="Subir">▲</button>
+            <button type="button" class="btn btn-secondary btn-sm item-move-down" title="Descer">▼</button>
+            <button type="button" class="btn btn-danger btn-sm item-remove" title="Remover">✕</button>
+        </div>
+    </div>
+    <div class="validation-error item-error" style="display:none"></div>
+    <div class="grid-3">
+        <div class="form-group" style="margin:0">
+            <label class="form-label text-sm">Profissional</label>
+            {{ form.professional }}
+            {% if form.professional.errors %}
+                <div class="form-error" style="font-size:0.75rem">{{ form.professional.errors.0 }}</div>
+            {% endif %}
+        </div>
+        <div class="form-group" style="margin:0">
+            <label class="form-label text-sm">Procedimento</label>
+            {{ form.procedure }}
+            {% if form.procedure.errors %}
+                <div class="form-error" style="font-size:0.75rem">{{ form.procedure.errors.0 }}</div>
+            {% endif %}
+        </div>
+        <div class="form-group" style="margin:0">
+            <label class="form-label text-sm">Sala</label>
+            <div class="room-container" data-index="{{ index }}">
+                {{ form.room }}
+            </div>
+            {% if form.room.errors %}
+                <div class="form-error" style="font-size:0.75rem">{{ form.room.errors.0 }}</div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="form-group mt-2" style="margin-bottom:0">
+        <label class="form-label text-sm">Horário</label>
+        <div class="slot-container" data-index="{{ index }}">
+            <p class="text-sm text-muted mt-1">
+                Selecione profissional, procedimento e data para ver horários.
+            </p>
+        </div>
+        {{ form.start_time }}
+        <div class="item-end-time text-sm mt-1"></div>
+    </div>
+    {{ form.ORDER }}
+    {{ form.DELETE }}
+</div>

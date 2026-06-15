@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h1 style="margin:0">Salas</h1>
+        <button
+            class="btn btn-primary"
+            hx-get="{% url 'rooms:create_modal' %}"
+            hx-target="#modal-content"
+            hx-trigger="click"
+            onclick="openModal()"
+        >
+            + Nova Sala
+        </button>
+    </div>
+    <div class="card-body">
+        {% if rooms %}
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>Procedimentos Compatíveis</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for room in rooms %}
+                            <tr>
+                                <td data-label="Nome">{{ room.name }}</td>
+                                <td data-label="Procedimentos Compatíveis" class="text-sm">
+                                    {% if room.procedures.all %}
+                                        {{ room.procedures.all|join:", " }}
+                                    {% else %}
+                                        <span class="text-muted">Nenhum</span>
+                                    {% endif %}
+                                </td>
+                                <td data-label="Ações">
+                                    <button
+                                        class="btn btn-secondary btn-sm"
+                                        hx-get="{% url 'rooms:edit_modal' room.id %}"
+                                        hx-target="#modal-content"
+                                        hx-trigger="click"
+                                        onclick="openModal()"
+                                    >
+                                        Editar
+                                    </button>
+                                    <button
+                                        class="btn btn-danger btn-sm"
+                                        hx-get="{% url 'rooms:delete_modal' room.id %}"
+                                        hx-target="#modal-content"
+                                        hx-trigger="click"
+                                        onclick="openModal()"
+                                    >
+                                        Excluir
+                                    </button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <p>Nenhuma sala cadastrada.</p>
+                <p class="text-sm text-muted" style="margin-top:0.5rem">
+                    Clique em "Nova Sala" para cadastrar a primeira.
+                </p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

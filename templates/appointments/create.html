@@ -1,0 +1,370 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="card create-card">
+    <div class="card-header">
+        <h1 style="margin:0">Novo Agendamento</h1>
+        <a href="{% url 'appointments:list' %}" class="btn btn-secondary btn-sm">Voltar</a>
+    </div>
+    <div class="card-body">
+        <form method="post" id="appointment-form">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label class="form-label" for="id_customer">Cliente</label>
+                <select name="customer" id="id_customer" class="form-select" required>
+                    <option value="">Selecione um cliente</option>
+                    {% for c in customers %}
+                        <option value="{{ c.id }}">{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group mt-2">
+                <label class="form-label" for="appointment-date">Data</label>
+                <input type="date" id="appointment-date" class="form-input" required>
+            </div>
+
+            {{ formset.management_form }}
+
+            <div id="appointment-items">
+                {% for form in formset %}
+                    {% include "appointments/_item_form.html" with form=form index=forloop.counter0 %}
+                {% endfor %}
+            </div>
+
+            {% if formset.non_form_errors %}
+                <div class="alert alert-error mt-4">
+                    {% for error in formset.non_form_errors %}
+                        <p>{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="flex gap-2 items-center mt-4">
+                <button type="button" class="btn btn-secondary" id="add-item-btn">
+                    + Adicionar Procedimento
+                </button>
+                <button type="submit" class="btn btn-primary">
+                    Criar Agendamentos
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const professionalProcedures = {{ professional_procedures|safe }};
+    let itemCount = {{ formset.forms|length }};
+
+    function localISOLike(d) {
+        const pad = n => String(n).padStart(2, '0');
+        return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + 'T' +
+               pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+    }
+
+    function updateItemNumbers() {
+        document.querySelectorAll('.appointment-item').forEach((item, i) => {
+            item.dataset.index = i;
+            const num = item.querySelector('.item-number');
+            if (num) num.textContent = i + 1;
+        });
+    }
+
+    function validateItem(item) {
+        const errorDiv = item.querySelector('.item-error');
+        const profSelect = item.querySelector('.item-professional');
+        const procSelect = item.querySelector('.item-procedure');
+        const professional = profSelect.value;
+        const procedure = procSelect.value;
+
+        if (!professional || !procedure) {
+            errorDiv.style.display = 'none';
+            return true;
+        }
+
+        const allowedProcedures = professionalProcedures[professional];
+        if (!allowedProcedures || !allowedProcedures.includes(parseInt(procedure))) {
+            errorDiv.textContent = 'O profissional selecionado não realiza este procedimento.';
+            errorDiv.style.display = 'block';
+            return false;
+        }
+
+        errorDiv.style.display = 'none';
+        return true;
+    }
+
+    function getExcludedRanges(upToIndex) {
+        const items = document.querySelectorAll('.appointment-item');
+        const starts = [], ends = [];
+        for (let i = 0; i < upToIndex; i++) {
+            const st = items[i].querySelector('.item-start-time')?.value;
+            const opt = items[i].querySelector('.item-procedure')?.selectedOptions?.[0];
+            if (st && opt?.dataset?.duration) {
+                const startDate = new Date(st);
+                const endDate = new Date(startDate.getTime() + parseInt(opt.dataset.duration) * 60000);
+                starts.push(localISOLike(startDate));
+                ends.push(localISOLike(endDate));
+            }
+        }
+        return { starts, ends };
+    }
+
+    function buildExcludeParam(upToIndex) {
+        const { starts, ends } = getExcludedRanges(upToIndex);
+        if (starts.length) {
+            return '&exclude_start=' + starts.join(',') + '&exclude_end=' + ends.join(',');
+        }
+        return '';
+    }
+
+    function checkSlotAvailable(professional, date, procedure, startTime, duration, itemIndex) {
+        let url = '{% url "appointments:htmx_available_slots" %}?professional=' + professional + '&date=' + date + '&procedure=' + procedure;
+        url += buildExcludeParam(itemIndex);
+        return fetch(url)
+            .then(r => r.text())
+            .then(html => {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                const slotBtns = doc.querySelectorAll('.slot-btn');
+                const endMs = new Date(startTime).getTime() + duration * 60000;
+                for (const btn of slotBtns) {
+                    const slotStart = new Date(btn.dataset.datetime).getTime();
+                    const slotEnd = new Date(btn.dataset.end).getTime();
+                    if (new Date(startTime).getTime() >= slotStart && endMs <= slotEnd) {
+                        return true;
+                    }
+                }
+                return false;
+            });
+    }
+
+    function validateChainSlots(item) {
+        const siblings = Array.from(document.querySelectorAll('.appointment-item'));
+        const idx = siblings.indexOf(item);
+        const date = document.getElementById('appointment-date').value;
+
+        if (!date) return;
+
+        for (let j = idx + 1; j < siblings.length; j++) {
+            const currItem = siblings[j];
+            const currError = currItem.querySelector('.item-error');
+            const currProf = currItem.querySelector('.item-professional').value;
+            const currProc = currItem.querySelector('.item-procedure').value;
+            const currStart = currItem.querySelector('.item-start-time')?.value;
+
+            if (!currProf || !currProc || !currStart) break;
+
+            const currProcSelect = currItem.querySelector('.item-procedure');
+            const currOpt = currProcSelect.options[currProcSelect.selectedIndex];
+            const currDur = currOpt && currOpt.dataset.duration ? parseInt(currOpt.dataset.duration) : 0;
+
+            if (!currDur) break;
+
+            checkSlotAvailable(currProf, date, currProc, currStart, currDur, j).then(available => {
+                if (!available) {
+                    currError.textContent = 'Não há horário disponível para este procedimento na sequência atual.';
+                    currError.style.display = 'block';
+                } else {
+                    if (!currError.textContent.includes('não realiza')) {
+                        currError.style.display = 'none';
+                    }
+                }
+            });
+        }
+    }
+
+    function triggerSlotUpdate(item) {
+        const index = parseInt(item.dataset.index);
+        const professional = item.querySelector('.item-professional').value;
+        const procedure = item.querySelector('.item-procedure').value;
+        const date = document.getElementById('appointment-date').value;
+
+        if (!professional || !date) return;
+
+        const slotContainer = item.querySelector('.slot-container');
+        slotContainer.innerHTML = '<span class="spinner"></span>';
+
+        let url = '{% url "appointments:htmx_available_slots" %}?professional=' + professional + '&date=' + date + '&item_index=' + index;
+        if (procedure) url += '&procedure=' + procedure;
+        url += buildExcludeParam(index);
+
+        fetch(url)
+            .then(r => r.text())
+            .then(html => { slotContainer.innerHTML = html; });
+    }
+
+    function loadRooms(item) {
+        const index = item.dataset.index;
+        const procedureId = item.querySelector('.item-procedure').value;
+        const roomContainer = item.querySelector('.room-container');
+
+        if (!procedureId) {
+            roomContainer.innerHTML = '<select class="form-select item-room"><option value="">Selecione um procedimento primeiro</option></select>';
+            return;
+        }
+
+        roomContainer.innerHTML = '<span class="spinner"></span>';
+        const url = '{% url "appointments:htmx_rooms_by_procedure" %}?procedure=' + procedureId + '&item_index=' + index;
+        fetch(url)
+            .then(r => r.text())
+            .then(html => { roomContainer.innerHTML = html; });
+    }
+
+    document.addEventListener('change', function(e) {
+        if (e.target.matches('.item-professional') || e.target.matches('.item-procedure')) {
+            const item = e.target.closest('.appointment-item');
+            validateItem(item);
+            triggerSlotUpdate(item);
+        }
+        if (e.target.matches('.item-procedure')) {
+            const item = e.target.closest('.appointment-item');
+            loadRooms(item);
+        }
+    });
+
+    document.getElementById('appointment-date').addEventListener('change', function() {
+        document.querySelectorAll('.appointment-item').forEach(item => triggerSlotUpdate(item));
+    });
+
+    document.addEventListener('click', function(e) {
+        const slotBtn = e.target.closest('.slot-btn');
+        if (slotBtn) {
+            const item = slotBtn.closest('.appointment-item');
+            const startInput = item.querySelector('.item-start-time');
+            const endDisplay = item.querySelector('.item-end-time');
+            const endTime = slotBtn.dataset.end;
+
+            startInput.value = slotBtn.dataset.datetime;
+            endDisplay.textContent = 'Término: ' + new Date(endTime).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+
+            // Validate chain availability
+            validateChainSlots(item);
+
+            // Auto-fill subsequent items' start/end times
+            const siblings = Array.from(document.querySelectorAll('.appointment-item'));
+            const idx = siblings.indexOf(item);
+            for (let j = idx + 1; j < siblings.length; j++) {
+                const prevEnd = siblings[j-1].querySelector('.item-start-time')?.value;
+                if (!prevEnd) break;
+                const prevProc = siblings[j-1].querySelector('.item-procedure');
+                const prevOpt = prevProc.options[prevProc.selectedIndex];
+                if (!prevOpt || !prevOpt.dataset.duration) break;
+                const prevDur = parseInt(prevOpt.dataset.duration);
+                const prevEndTime = new Date(new Date(prevEnd).getTime() + prevDur * 60000);
+                const iso = localISOLike(prevEndTime);
+
+                const currStart = siblings[j].querySelector('.item-start-time');
+                const currEnd = siblings[j].querySelector('.item-end-time');
+                currStart.value = iso;
+
+                const currProc = siblings[j].querySelector('.item-procedure');
+                const currOpt = currProc.options[currProc.selectedIndex];
+                if (currOpt && currOpt.dataset.duration) {
+                    const currDur = parseInt(currOpt.dataset.duration);
+                    const currEndTime = new Date(prevEndTime.getTime() + currDur * 60000);
+                    const fmt = (d) => d.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+                    currEnd.textContent = 'Início: ' + fmt(prevEndTime) + ' — Término: ' + fmt(currEndTime);
+                } else {
+                    currEnd.textContent = 'Início: ' + prevEndTime.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+                }
+            }
+
+            // Style active slot
+            const grid = slotBtn.closest('.slot-grid');
+            if (grid) grid.querySelectorAll('.slot-btn').forEach(b => { b.classList.remove('btn-primary'); b.classList.add('btn-secondary'); });
+            slotBtn.classList.remove('btn-secondary');
+            slotBtn.classList.add('btn-primary');
+        }
+
+        const removeBtn = e.target.closest('.item-remove');
+        if (removeBtn) {
+            const item = removeBtn.closest('.appointment-item');
+            const deleteInput = item.querySelector('[name$="-DELETE"]');
+            if (deleteInput) deleteInput.checked = true;
+            item.style.display = 'none';
+            updateItemNumbers();
+        }
+
+        const upBtn = e.target.closest('.item-move-up');
+        if (upBtn) {
+            const item = upBtn.closest('.appointment-item');
+            const prev = item.previousElementSibling;
+            if (prev && prev.matches('.appointment-item')) {
+                item.parentNode.insertBefore(item, prev);
+                updateOrderFields();
+            }
+        }
+
+        const downBtn = e.target.closest('.item-move-down');
+        if (downBtn) {
+            const item = downBtn.closest('.appointment-item');
+            const next = item.nextElementSibling;
+            if (next && next.matches('.appointment-item')) {
+                item.parentNode.insertBefore(next, item);
+                updateOrderFields();
+            }
+        }
+    });
+
+    function updateOrderFields() {
+        document.querySelectorAll('.appointment-item').forEach((el, i) => {
+            const orderInput = el.querySelector('[name$="-ORDER"]');
+            if (orderInput) orderInput.value = i;
+        });
+    }
+
+    document.getElementById('add-item-btn').addEventListener('click', function() {
+        const totalForms = document.getElementById('id_items-TOTAL_FORMS');
+        const index = parseInt(totalForms.value);
+
+        fetch('{% url "appointments:htmx_item_form" %}?index=' + index)
+            .then(r => r.text())
+            .then(html => {
+                document.getElementById('appointment-items').insertAdjacentHTML('beforeend', html);
+                totalForms.value = index + 1;
+                itemCount = index + 1;
+                updateItemNumbers();
+
+                const items = document.querySelectorAll('.appointment-item');
+                if (items.length > 1) {
+                    const prev = items[items.length - 2];
+                    const prevStartVal = prev.querySelector('.item-start-time')?.value;
+                    if (prevStartVal) {
+                        const prevProc = prev.querySelector('.item-procedure');
+                        const prevOpt = prevProc.options[prevProc.selectedIndex];
+                        if (prevOpt && prevOpt.dataset.duration) {
+                            const prevDur = parseInt(prevOpt.dataset.duration);
+                            const prevEndTime = new Date(new Date(prevStartVal).getTime() + prevDur * 60000);
+                            const iso = localISOLike(prevEndTime);
+                            const newItem = items[items.length - 1];
+                            newItem.querySelector('.item-start-time').value = iso;
+                            newItem.querySelector('.item-end-time').textContent = 'Início: ' + prevEndTime.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+
+                            // Validate the new item against available slots
+                            const date = document.getElementById('appointment-date').value;
+                            const newProf = newItem.querySelector('.item-professional').value;
+                            const newProc = newItem.querySelector('.item-procedure').value;
+                            if (date && newProf && newProc) {
+                                const newProcSelect = newItem.querySelector('.item-procedure');
+                                const newOpt = newProcSelect.options[newProcSelect.selectedIndex];
+                                const newDur = newOpt && newOpt.dataset.duration ? parseInt(newOpt.dataset.duration) : 0;
+                                if (newDur) {
+                                    const newIndex = items.length - 1;
+                                    checkSlotAvailable(newProf, date, newProc, iso, newDur, newIndex).then(available => {
+                                        const newError = newItem.querySelector('.item-error');
+                                        if (!available) {
+                                            newError.textContent = 'Não há horário disponível para este procedimento na sequência atual.';
+                                            newError.style.display = 'block';
+                                        }
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h1 style="margin:0">Procedimentos</h1>
+        <button
+            class="btn btn-primary"
+            hx-get="{% url 'procedures:create_modal' %}"
+            hx-target="#modal-content"
+            hx-trigger="click"
+            onclick="openModal()"
+        >
+            + Novo Procedimento
+        </button>
+    </div>
+    <div class="card-body">
+        {% if procedures %}
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>Preço</th>
+                            <th>Duração</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for procedure in procedures %}
+                            <tr>
+                                <td data-label="Nome">{{ procedure.name }}</td>
+                                <td data-label="Preço" class="text-sm">R$ {{ procedure.price|floatformat:2 }}</td>
+                                <td data-label="Duração" class="text-sm">{{ procedure.duration }} min</td>
+                                <td data-label="Ações">
+                                    <button
+                                        class="btn btn-secondary btn-sm"
+                                        hx-get="{% url 'procedures:edit_modal' procedure.id %}"
+                                        hx-target="#modal-content"
+                                        hx-trigger="click"
+                                        onclick="openModal()"
+                                    >
+                                        Editar
+                                    </button>
+                                    <button
+                                        class="btn btn-danger btn-sm"
+                                        hx-get="{% url 'procedures:delete_modal' procedure.id %}"
+                                        hx-target="#modal-content"
+                                        hx-trigger="click"
+                                        onclick="openModal()"
+                                    >
+                                        Excluir
+                                    </button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <p>Nenhum procedimento cadastrado.</p>
+                <p class="text-sm text-muted" style="margin-top:0.5rem">
+                    Clique em "Novo Procedimento" para cadastrar o primeiro.
+                </p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

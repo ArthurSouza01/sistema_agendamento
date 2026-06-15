@@ -1,0 +1,57 @@
+<div class="modal-header">
+    <h2>Horários — {{ professional.name }}</h2>
+    <button type="button" class="modal-close" onclick="closeModal()">&times;</button>
+</div>
+<div class="modal-body">
+    {% if working_hours %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Dia</th>
+                        <th>Início</th>
+                        <th>Término</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for wh in working_hours %}
+                        <tr>
+                            <td data-label="Dia">{{ wh.get_day_of_week_display }}</td>
+                            <td data-label="Início">{{ wh.start_time|time:"H:i" }}</td>
+                            <td data-label="Término">{{ wh.end_time|time:"H:i" }}</td>
+                            <td data-label="Ações">
+                                <button
+                                    class="btn btn-danger btn-sm"
+                                    hx-get="{% url 'professionals:working_hour_delete_modal' professional.id wh.id %}"
+                                    hx-target="#modal-content"
+                                    hx-trigger="click"
+                                    onclick="openModal()"
+                                >
+                                    Excluir
+                                </button>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <p>Nenhum horário cadastrado para este profissional.</p>
+        </div>
+    {% endif %}
+
+    <div class="flex gap-2" style="margin-top:1.5rem">
+        <button
+            class="btn btn-primary"
+            hx-get="{% url 'professionals:working_hour_create_modal' professional.id %}"
+            hx-target="#modal-content"
+            hx-trigger="click"
+            onclick="openModal()"
+        >
+            + Adicionar Horário
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Fechar</button>
+    </div>
+</div>

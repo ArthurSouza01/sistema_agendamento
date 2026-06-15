@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h1 style="margin:0">Histórico — {{ customer.name }}</h1>
+        <div class="flex gap-2">
+            <a href="{% url 'customers:list' %}" class="btn btn-secondary btn-sm">Voltar</a>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if history %}
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Ação</th>
+                            <th>Procedimento</th>
+                            <th>Profissional</th>
+                            <th>Detalhes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in history %}
+                            <tr>
+                                <td data-label="Data" class="text-sm">{{ entry.created_at|date:"d/m/Y H:i" }}</td>
+                                <td data-label="Ação">
+                                    <span class="badge badge-{{ entry.action }}">
+                                        {{ entry.get_action_display }}
+                                    </span>
+                                </td>
+                                <td data-label="Procedimento">{{ entry.appointment.procedure }}</td>
+                                <td data-label="Profissional">{{ entry.appointment.professional }}</td>
+                                <td data-label="Detalhes">
+                                    <a href="{% url 'customers:history_detail' customer.id entry.id %}" class="btn btn-secondary btn-sm">Ver</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <p>Nenhum histórico de agendamentos para este cliente.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

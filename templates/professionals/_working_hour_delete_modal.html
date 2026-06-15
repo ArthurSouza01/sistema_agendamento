@@ -1,0 +1,22 @@
+<div class="modal-header">
+    <h2>Excluir Horário</h2>
+    <button type="button" class="modal-close" onclick="closeModal()">&times;</button>
+</div>
+<div class="modal-body">
+    <p class="confirm-text">
+        Tem certeza que deseja excluir o horário de
+        <strong>{{ obj.get_day_of_week_display }} ({{ obj.start_time|time:"H:i" }} — {{ obj.end_time|time:"H:i" }})</strong>?
+    </p>
+    <form
+        method="post"
+        hx-post="{% url 'professionals:working_hour_delete' obj.professional_id obj.id %}"
+        hx-target="#modal-content"
+        hx-swap="innerHTML"
+    >
+        {% csrf_token %}
+        <div class="flex gap-2">
+            <button type="submit" class="btn btn-danger">Sim, excluir</button>
+            <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+        </div>
+    </form>
+</div>

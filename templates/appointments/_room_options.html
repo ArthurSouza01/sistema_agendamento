@@ -1,0 +1,11 @@
+{% if rooms %}
+<select name="{% if item_index is not None %}items-{{ item_index }}-room{% else %}room{% endif %}" class="form-select item-room">
+    <option value="">Selecione uma sala</option>
+    {% for room in rooms %}
+        <option value="{{ room.id }}">{{ room.name }}</option>
+    {% endfor %}
+</select>
+{% else %}
+<div class="text-sm text-danger mt-1">Nenhuma sala disponível para este procedimento.</div>
+<input type="hidden" name="{% if item_index is not None %}items-{{ item_index }}-room{% else %}room{% endif %}" class="item-room" value="">
+{% endif %}

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="flex items-center justify-between" style="margin-bottom:1.5rem">
+    <h1 style="margin:0">Dashboard</h1>
+    <span class="text-sm text-muted">{% now "d/m/Y" %}</span>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon stat-icon-primary">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </div>
+        <div class="stat-info">
+            <span class="stat-value">{{ total_appointments_today }}</span>
+            <span class="stat-label">Agendamentos hoje</span>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon stat-icon-info">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <div class="stat-info">
+            <span class="stat-value">{{ total_customers }}</span>
+            <span class="stat-label">Clientes</span>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon stat-icon-success">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </div>
+        <div class="stat-info">
+            <span class="stat-value">{{ total_professionals }}</span>
+            <span class="stat-label">Profissionais</span>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon stat-icon-warning">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        </div>
+        <div class="stat-info">
+            <span class="stat-value">{{ total_procedures }}</span>
+            <span class="stat-label">Procedimentos</span>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon stat-icon-secondary">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        </div>
+        <div class="stat-info">
+            <span class="stat-value">{{ total_rooms }}</span>
+            <span class="stat-label">Salas</span>
+        </div>
+    </div>
+</div>
+
+{% if appointments_today %}
+    <div class="card" style="margin-top:2rem">
+        <div class="card-header">
+            <h2 style="margin:0">Agendamentos de Hoje</h2>
+            <div class="flex gap-2">
+                <a href="{% url 'appointments:create' %}" class="btn btn-primary btn-sm">+ Novo</a>
+                <a href="{% url 'appointments:list' %}" class="btn btn-secondary btn-sm">Ver todos</a>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Horário</th>
+                            <th>Cliente</th>
+                            <th>Profissional</th>
+                            <th>Procedimento</th>
+                            <th>Sala</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for apt in appointments_today %}
+                            <tr>
+                                <td data-label="Horário" class="text-sm">{{ apt.start_time|date:"H:i" }} - {{ apt.end_time|date:"H:i" }}</td>
+                                <td data-label="Cliente">{{ apt.customer }}</td>
+                                <td data-label="Profissional">{{ apt.professional }}</td>
+                                <td data-label="Procedimento">{{ apt.procedure }}</td>
+                                <td data-label="Sala">{{ apt.room }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+{% else %}
+    <div class="card" style="margin-top:2rem">
+        <div class="card-body">
+            <div class="empty-state">
+                <p>Nenhum agendamento para hoje.</p>
+            </div>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}
